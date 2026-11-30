@@ -1,20 +1,25 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
+	"os"
 	"strings"
 )
 
 func main() {
-	var input string
-	fmt.Println("Enter string starting with 'i', containing 'a' & ending with 'n' : ")
-	fmt.Scan(&input)
+	fmt.Println("Enter text starting with i, containing a, and ending with n:")
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Scan()
+	if err := scanner.Err(); err != nil {
+		fmt.Fprintln(os.Stderr, "Error reading input:", err)
+		os.Exit(1)
+	}
 
-	input = strings.ToLower(input)
-
+	input := strings.ToLower(strings.TrimSpace(scanner.Text()))
 	if strings.HasPrefix(input, "i") && strings.Contains(input, "a") && strings.HasSuffix(input, "n") {
-		fmt.Printf("Found!")
+		fmt.Println("Found!")
 	} else {
-		fmt.Printf("Not Found!")
+		fmt.Println("Not Found!")
 	}
 }

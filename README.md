@@ -1,53 +1,29 @@
-# Go
+# GoPlaybook
 
-Go programs demonstrating fundamental programming concepts, standard library usage, and concurrency patterns.
+Nine standalone Go exercises for practicing basic syntax, the standard library, and goroutines. Each file is its own command-line program.
 
-## Basics
+## Run the exercises
 
-**basics_demo.go** - Basic syntax: print statements, variable declarations, multiple variable initialization
+Install [Go](https://go.dev/dl/). The smoke tests run on Go 1.27.4. From the project directory, run one file at a time with `go run <filename.go>`. All examples use the standard library.
 
-**hello_world.go** - Classic "Hello, world!" program
+| Exercise | Command | What to try |
+| --- | --- | --- |
+| Hello World | `go run hello_world.go` | Prints `Hello, world!`. |
+| Variables and printing | `go run basics_demo.go` | Prints a greeting and the values `1 2`. |
+| Float truncation | `go run float_to_int_truncate.go` | Enter `-3.9` to get `-3`. Invalid and out-of-range input reports an error. |
+| Sorted integers | `go run interactive_sorted_integers.go` | Enter `3`, `-2`, and `3` to get `[-2 3 3]`. Enter `X` or end input to quit. |
+| JSON | `go run json_marshal_demo.go` | Encodes a map with `name` and `addr` fields. |
+| Read names from a file | `go run read_names_from_file.go` | Enter `name.txt` to print four sample names. Each input line needs two whitespace-separated names. Lines with other counts are skipped. |
+| String pattern | `go run string_pattern_checker.go` | Enter `I am in` to match. The check is case-insensitive and ignores surrounding whitespace. |
+| Word count | `go run word_frequency_analyzer.go -s 'Go, go!'` | Prints `map[go:2]`. Pass `-ss text.txt` to use the sample text file. |
+| Goroutines | `go run goroutine_basics.go` | Runs three tasks sequentially and then concurrently. A `WaitGroup` waits for all three concurrent tasks to finish before reporting the elapsed time. |
 
-**string_pattern_checker.go** - Checks if input starts with 'i', contains 'a', ends with 'n' (case-insensitive)
+The word counter treats spaces, tabs, and line breaks as separators. It ignores case and strips punctuation from the start and end of each word. Supply one option, `-s` for text or `-ss` for a file.
 
-**json_marshal_demo.go** - Converts Go map to JSON string
+## Verification
 
-**read_names_from_file.go** - Reads name pairs from file, displays using structs
+[GitHub Actions](https://github.com/samrudhi-builds/GoPlaybook/actions) smoke-tests all nine exercises individually. The goroutine check also runs with Go’s race detector.
 
-**interactive_sorted_integers.go** - Interactive sorted slice: add integers, auto-sorts after each entry, 'X' to exit
+## License
 
-**float_to_int_truncate.go** - Type conversion demo: float to int truncation
-
-**word_frequency_analyzer.go** - CLI tool to count word frequency in text or files using maps
-- Usage: `go run word_frequency_analyzer.go -s "text here"` or `-ss filename.txt`
-
-## Concurrency (Goroutines & Channels)
-
-**goroutine_basics.go** - Introduction to goroutines: sequential vs concurrent execution
-
-**channel_basics.go** - Channel fundamentals: communication between goroutines, buffered channels, select statements
-
-**waitgroup_mutex.go** - Synchronization primitives: WaitGroups for coordination, Mutexes for protecting shared data
-
-**concurrent_url_checker.go** - Real-world example: checking multiple URLs concurrently, worker pool pattern
-
-## Usage
-
-Run any program:
-```bash
-go run <filename.go>
-```
-
-Build executable:
-```bash
-go build <filename.go>
-```
-
-## Learning Path
-
-1. Start with basics (hello_world.go → basics_demo.go)
-2. Learn data structures (slices, maps, structs)
-3. Master concurrency (goroutines → channels → sync primitives)
-4. Practice with real examples (url_checker)
-
-Requires Go 1.13+
+[MIT](LICENSE.md)
