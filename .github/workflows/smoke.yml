@@ -1,0 +1,100 @@
+name: Smoke test Go exercises
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - name: Hello World
+        run: test "$(go run hello_world.go)" = 'Hello, world!'
+      - name: Variables and printing
+        run: test "$(go run basics_demo.go)" = $'Hello, Go!\n1 2'
+      - name: Float truncation and invalid input
+        run: |
+          output="$(printf '%s\n' '-3.9' | go run float_to_int_truncate.go)"
+          grep -Fq 'Truncated integer: -3' <<< "$output"
+          if output="$(printf '12abc\n' | go run float_to_int_truncate.go 2>&1)"; then
+            echo 'Expected invalid float input to fail'
+            exit 1
+          fi
+          grep -Fq 'Enter a finite floating-point number' <<< "$output"
+          if output="$(printf '1e100\n' | go run float_to_int_truncate.go 2>&1)"; then
+            echo 'Expected out-of-range float input to fail'
+            exit 1
+          fi
+          grep -Fq 'Integer result is out of range' <<< "$output"
+      - name: Sorted integers and end of input
+        run: |
+          output="$(printf '3 -2 3 7junk 1\n' | timeout 20s go run interactive_sorted_integers.go)"
+          grep -Fq 'Please enter a valid integer.' <<< "$output"
+          grep -Fxq 'Sorted: [-2 1 3 3]' <<< "$output"
+          output="$(printf '9 x 2\n' | timeout 20s go run interactive_sorted_integers.go)"
+          grep -Fxq 'Sorted: [9]' <<< "$output"
+          test "$(grep -c '^Sorted:' <<< "$output")" -eq 1
+      - name: JSON marshaling
+        run: test "$(go run json_marshal_demo.go)" = '{"addr":"a st. NYC","name":"joe"}'
+      - name: Name file and whitespace handling
+        run: |
+          output="$(printf 'name.txt\n' | go run read_names_from_file.go)"
+          grep -Fxq 'First Name: Jane, Last Name: Smith' <<< "$output"
+          test "$(grep -c '^First Name:' <<< "$output")" -eq 4
+          fixture="$RUNNER_TEMP/names with spaces.txt"
+          printf '  Ada\tLovelace  \nIncomplete\nGrace   Hopper\n' > "$fixture"
+          output="$(printf '%s\n' "$fixture" | go run read_names_from_file.go)"
+          grep -Fxq 'First Name: Ada, Last Name: Lovelace' <<< "$output"
+          grep -Fxq 'First Name: Grace, Last Name: Hopper' <<< "$output"
+          test "$(grep -c '^First Name:' <<< "$output")" -eq 2
+          if output="$(printf '%s\n' "$RUNNER_TEMP/no-such-file" | go run read_names_from_file.go 2>&1)"; then
+            echo 'Expected a missing name file to fail'
+            exit 1
+          fi
+          grep -Fq 'Error reading names:' <<< "$output"
+      - name: String pattern and blank input
+        run: |
+          output="$(printf '  I am in  \n' | go run string_pattern_checker.go)"
+          grep -Fxq 'Found!' <<< "$output"
+          output="$(printf '\n' | go run string_pattern_checker.go)"
+          grep -Fxq 'Not Found!' <<< "$output"
+      - name: Word counter from text and file
+        run: |
+          test "$(go run word_frequency_analyzer.go -s $'  Go, GO!\ngo\t ')" = 'map[go:3]'
+          test "$(go run word_frequency_analyzer.go -s '')" = 'map[]'
+          fixture="$RUNNER_TEMP/words.txt"
+          printf 'two\tTwo\nTHREE!\n' > "$fixture"
+          test "$(go run word_frequency_analyzer.go -ss "$fixture")" = 'map[three:1 two:2]'
+          output="$(go run word_frequency_analyzer.go -ss text.txt)"
+          grep -Fq 'lorem:' <<< "$output"
+          if output="$(go run word_frequency_analyzer.go -ss "$RUNNER_TEMP/no-such-file" 2>&1)"; then
+            echo 'Expected a missing text file to fail'
+            exit 1
+          fi
+          grep -Fq 'Error reading text:' <<< "$output"
+      - name: Goroutines, completion order, and race detector
+        run: |
+          output="$(go run -race goroutine_basics.go)"
+          printf '%s\n' "$output"
+          awk '
+            /=== Concurrent Execution ===/ { concurrent = 1 }
+            /completed!$/ { if (concurrent) parallel_done++; else serial_done++ }
+            /^Concurrent took:/ { finished_before_summary = (parallel_done == 3) }
+            END { exit !(serial_done == 3 && parallel_done == 3 && finished_before_summary) }
+          ' <<< "$output"
